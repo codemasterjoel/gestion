@@ -4,11 +4,18 @@ namespace App\Http\Livewire\Mapa;
 
 use Livewire\Component;
 use App\Models\Geopunto;
+use Illuminate\Support\Facades\DB;
 
 
 class Index extends Component
 {
     public $estadoId, $divmapa = null;
+    public array $geoJsonPoligonos = [];
+
+    public function mount(): void
+    {
+        $this->cargarPoligonos();
+    }
 
     public function render()
     {
@@ -19,11 +26,40 @@ class Index extends Component
             'geopuntos' => $geopuntos,
         ]);
     }
-    // public function updatedEstadoId($id)
-    // {
-    //     $geopuntos = Geopunto::where('estado_id', $this->estadoId);
-    //     return view('livewire.mapa.index', [
-    //         'nbcs' => $nbcs->get(),
-    //     ]);
-    // }
+
+    public function cargarPoligonos(): void
+    {
+        $comunas = DB::table('comunas')
+            ->select('id', 'nombre')
+            ->selectRaw('ST_AsGeoJSON(geom) AS geometria')
+            ->get();
+
+        $features = [];
+
+        foreach ($comunas as $comuna) {
+            $features[] = [
+                'type' => 'Feature',
+                'properties' => [
+                    'id' => $comuna->id,
+                    'nombre' => $comuna->nombre,
+                ],
+                'geometry' => json_decode(
+                    $comuna->geometria,
+                    true,
+                    512,
+                    JSON_THROW_ON_ERROR
+                ),
+            ];
+        }
+
+        $this->geoJsonPoligonos = [
+            'type' => 'FeatureCollection',
+            'features' => $features,
+        ];
+
+        $this->dispatch(
+            'poligonos-actualizados',
+            geojson: $this->geoJsonPoligonos
+        );
+    }
 }
