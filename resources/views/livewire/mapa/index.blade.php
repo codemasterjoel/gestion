@@ -2,7 +2,7 @@
     <div class="content" id="page-content-wrapper">
         <div class="container card bg-white">
             <div class="section">
-                <h3 class="text-2xl text-cyan-400 font-semibold text-center">MAPA DE LOS NBC</h3>
+                <h3 class="text-2xl text-cyan-400 font-semibold text-center">GEOREFERENCIACION COMUNAS</h3>
                 <div class="team">
 
                     <div class="row">
