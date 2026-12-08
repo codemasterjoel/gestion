@@ -29,9 +29,19 @@ class Index extends Component
 
     public function cargarPoligonos(): void
     {
+        // $comunas = DB::table('comunas')
+        //     ->select('id', 'nombre', 'parroquia_id')
+        //     ->selectRaw('ST_AsGeoJSON(geom) AS geometria')
+        //     ->get();
+
         $comunas = DB::table('comunas')
-            ->select('id', 'nombre')
-            ->selectRaw('ST_AsGeoJSON(geom) AS geometria')
+            ->leftJoin('parroquias', 'comunas.parroquia_id', '=', 'parroquias.id')
+            ->select(
+                'comunas.id',
+                'comunas.nombre',
+                'parroquias.nombre as parroquia'
+            )
+            ->selectRaw('ST_AsGeoJSON(comunas.geom) AS geometria')
             ->get();
 
         $features = [];
@@ -42,6 +52,7 @@ class Index extends Component
                 'properties' => [
                     'id' => $comuna->id,
                     'nombre' => $comuna->nombre,
+                    'parroquia' => $comuna->parroquia,
                 ],
                 'geometry' => json_decode(
                     $comuna->geometria,

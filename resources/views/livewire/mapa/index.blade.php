@@ -39,18 +39,18 @@
                                                 fillColor: '#2563eb',
                                                 weight: 2,
                                                 opacity: 1,
-                                                color: '#1e3a8a',
+                                                color: '#552525ff',
                                                 dashArray: '3',
-                                                fillOpacity: 0.35
+                                                fillOpacity: 0.2
                                             };
                                         }
 
                                         function enCadaPoligono(feature, layer) {
-                                            if (feature.properties && feature.properties.ComuCircu) {
+                                            if (feature.properties && feature.properties.nombre) {
                                                 layer.bindPopup(`
                                                     <div class="p-1">
-                                                        <span class="text-xs text-gray-500 uppercase font-semibold">Comuna / Circuito</span>
-                                                        <p class="text-sm font-bold text-gray-900">${feature.properties.ComuCircu}</p>
+                                                        <p class="text-sm font-bold text-gray-900">${feature.properties.nombre}</p>
+                                                        <span class="text-xs text-gray-500 uppercase font-semibold">Parroquia: ${feature.properties.parroquia}</span>
                                                     </div>
                                                 `);
                                             }
@@ -60,7 +60,7 @@
                                                     const target = e.target;
                                                     target.setStyle({
                                                         weight: 3,
-                                                        color: '#f59e0b',
+                                                        color: '#ff0000ff',
                                                         fillOpacity: 0.6
                                                     });
                                                     target.bringToFront();
