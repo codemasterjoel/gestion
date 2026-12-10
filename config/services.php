@@ -29,5 +29,8 @@ return [
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
+    'mapbox' => [
+        'public_token' => env('pk.eyJ1IjoiY29kZW1hc3RlcjE5IiwiYSI6ImNteGh0bTNrajA0ajUyeXB2cGQ2NjgzbTcifQ.bvrokEuL8EdNK6mjAG9daA'),
+    ],
 
 ];

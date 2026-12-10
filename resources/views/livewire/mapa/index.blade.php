@@ -117,10 +117,11 @@
 
         const map = L.map('mapa-geopoligonos').setView([10.4806, -66.9036], 12);
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        L.tileLayer('https://api.mapbox.com/styles/v1/{id}/tiles/{z}/{x}/{y}{r}?access_token=pk.eyJ1IjoiY29kZW1hc3RlcjE5IiwiYSI6ImNteGh0bTNrajA0ajUyeXB2cGQ2NjgzbTcifQ.bvrokEuL8EdNK6mjAG9daA', {
             maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(map);
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri',
+            id: 'mapbox/satellite-v9',             
+        }).addTo(map);      
 
         let capaPoligonos = null;
         let capaPuntos = null;
@@ -172,12 +173,12 @@
 
         function estiloBasePoligono() {
             return {
-                fillColor: '#2563eb',
+                fillColor: '#566df1ff',
                 weight: 2,
                 opacity: 1,
-                color: '#1e3a8a',
-                dashArray: '3',
-                fillOpacity: 0.30
+                color: '#ffffffff',
+                // dashArray: '3',
+                fillOpacity: 0.33
             };
         }
         function estiloHoverPoligono() {

@@ -1,3 +1,4 @@
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css" rel="stylesheet">
 <div class="main-content mt-5">
     <div class="row">
         <div class="col-12">
@@ -261,43 +262,172 @@
 
 </div>
 
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js"></script>
 <script>
-  var marker;
-  var coords = {};
-  initMap = function () 
-  {
-    navigator.geolocation.getCurrentPosition(
-      function (position){
-        coords =  {
-          lng: position.coords.longitude,
-          lat: position.coords.latitude
-        };
-        setMapa(coords);
-      },function(error){console.log(error);});
-  }
-  function setMapa (coords)
-  {
-    var map = new google.maps.Map(document.getElementById('map'),
-    {
-      zoom: 13,
-      center:new google.maps.LatLng(coords.lat,coords.lng),
-    });
-    marker = new google.maps.Marker({
-      map: map,
-      draggable: true,
-      animation: google.maps.Animation.DROP,
-      position: new google.maps.LatLng(coords.lat,coords.lng),
+    let mapboxMap = null;
+    let mapboxMarker = null;
+    let geolocationRequested = false;
 
-    });
-    marker.addListener( 'dragend', function (event)
-    {
-        document.getElementById("latitud").value = this.getPosition().lat();
-        document.getElementById("longitud").value = this.getPosition().lng();
+    // El token público se configura en config/services.php y en el .env.
+    mapboxgl.accessToken = 'pk.eyJ1IjoiY29kZW1hc3RlcjE5IiwiYSI6ImNteGh0bTNrajA0ajUyeXB2cGQ2NjgzbTcifQ.bvrokEuL8EdNK6mjAG9daA';
 
-        document.getElementById("latitud").dispatchEvent(new Event('input'));
-        document.getElementById("longitud").dispatchEvent(new Event('input'));
+    function actualizarCoordenadas(lngLat) {
+        const latitud = document.getElementById('latitud');
+        const longitud = document.getElementById('longitud');
+
+        if (!latitud || !longitud) return;
+
+        latitud.value = Number(lngLat.lat).toFixed(7);
+        longitud.value = Number(lngLat.lng).toFixed(7);
+
+        // Notifica los cambios a Livewire.
+        latitud.dispatchEvent(new Event('input', { bubbles: true }));
+        longitud.dispatchEvent(new Event('input', { bubbles: true }));
+        latitud.dispatchEvent(new Event('change', { bubbles: true }));
+        longitud.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function colocarMarcador(lngLat, centrar = true) {
+        if (!mapboxMarker) {
+            mapboxMarker = new mapboxgl.Marker({ draggable: true })
+                .setLngLat(lngLat)
+                .addTo(mapboxMap);
+
+            mapboxMarker.on('dragend', () => {
+                actualizarCoordenadas(mapboxMarker.getLngLat());
+            });
+        } else {
+            mapboxMarker.setLngLat(lngLat);
+        }
+
+        if (centrar) {
+            mapboxMap.flyTo({ center: lngLat, zoom: 15 });
+        }
+
+        actualizarCoordenadas(lngLat);
+    }
+
+    function inicializarMapa() {
+        const contenedor = document.getElementById('map');
+        if (!contenedor || !window.mapboxgl) return;
+
+        const latInput = document.getElementById('latitud');
+        const lngInput = document.getElementById('longitud');
+        const latGuardada = parseFloat(latInput?.value);
+        const lngGuardada = parseFloat(lngInput?.value);
+        const tieneCoordenadasGuardadas =
+            Number.isFinite(latGuardada) &&
+            Number.isFinite(lngGuardada) &&
+            latInput.value.trim() !== '' &&
+            lngInput.value.trim() !== '';
+
+        if (!mapboxMap) {
+            const centroInicial = tieneCoordenadasGuardadas
+                ? [lngGuardada, latGuardada]
+                : [0, 0];
+
+            mapboxMap = new mapboxgl.Map({
+                container: 'map',
+                style: 'mapbox://styles/mapbox/standard',
+                center: centroInicial,
+                zoom: tieneCoordenadasGuardadas ? 15 : 2,
+
+                // Vista tridimensional
+                pitch: 65,
+                bearing: -20,
+                maxPitch: 85,
+
+                // Activar edificios y objetos 3D
+                config: {
+                    basemap: {
+                        show3dObjects: true,
+                        lightPreset: 'day'
+                    }
+                }
+            });
+            
+            mapboxMap.addControl(new mapboxgl.FullscreenControl());
+            mapboxMap.addControl(new mapboxgl.NavigationControl(), 'top-right');
+
+            mapboxMap.on('style.load', () => {
+                mapboxMap.addSource('mapbox-dem', {
+                    type: 'raster-dem',
+                    url: 'mapbox://mapbox.mapbox-terrain-dem-v1',
+                    tileSize: 512,
+                    maxzoom: 14
+                });
+                mapboxMap.setTerrain({
+                    source: 'mapbox-dem',
+                    exaggeration: 1.5
+                });
+                if (tieneCoordenadasGuardadas) {
+                    colocarMarcador([lngGuardada, latGuardada], false);
+                } else if (!geolocationRequested && navigator.geolocation) {
+                    geolocationRequested = true;
+
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            const ubicacion = [
+                                position.coords.longitude,
+                                position.coords.latitude
+                            ];
+                            colocarMarcador(ubicacion, true);
+                        },
+                        (error) => {
+                            console.warn('No se pudo obtener la ubicación:', error.message);
+                        },
+                        { enableHighAccuracy: true, timeout: 10000 }
+                    );
+                }
+            });
+
+            // Permite colocar el punto haciendo clic sobre el mapa.
+            mapboxMap.on('click', (event) => {
+                colocarMarcador(event.lngLat, false);
+            });
+        } else {
+            mapboxMap.resize();
+
+            // Al abrir el modal en edición, centra el mapa en las coordenadas existentes.
+            if (tieneCoordenadasGuardadas) {
+                colocarMarcador([lngGuardada, latGuardada], false);
+                mapboxMap.flyTo({ center: [lngGuardada, latGuardada], zoom: 15 });
+            } else {
+                // Evita conservar el marcador del registro anterior al crear uno nuevo.
+                if (mapboxMarker) {
+                    mapboxMarker.remove();
+                    mapboxMarker = null;
+                }
+
+                if (!geolocationRequested && navigator.geolocation) {
+                    geolocationRequested = true;
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            colocarMarcador([
+                                position.coords.longitude,
+                                position.coords.latitude
+                            ], true);
+                        },
+                        (error) => {
+                            console.warn('No se pudo obtener la ubicación:', error.message);
+                        },
+                        { enableHighAccuracy: true, timeout: 10000 }
+                    );
+                }
+            }
+        }
+
+        // Mapbox necesita recalcular dimensiones cuando el modal ya es visible.
+        setTimeout(() => mapboxMap && mapboxMap.resize(), 150);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const modal = document.getElementById('exampleModal');
+
+        if (modal) {
+            modal.addEventListener('shown.bs.modal', inicializarMapa);
+        }
     });
-  }
 </script>
 @script
 <script>
@@ -308,5 +438,5 @@
     });
 </script>
 @endscript
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCZhH6WXRQpmvkrpZ6w-kBIQTqOwHuPncI&callback=initMap&v=weekly" defer></script>
+<!-- <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCZhH6WXRQpmvkrpZ6w-kBIQTqOwHuPncI&callback=initMap&v=weekly" defer></script> -->
 
